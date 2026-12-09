@@ -1,11 +1,11 @@
 # Android Release Build Workflow (APK + AAB)
 #
-# Required GitHub Repository Secrets (Settings -> Secrets and variables -> Actions):
+# Recommended GitHub Repository Secrets (Settings -> Secrets and variables -> Actions):
 #   1. KEYSTORE_BASE64 : Base64-encoded upload keystore (.jks) containing key alias "upload"
 #   2. STORE_PASSWORD  : Keystore password
 #   3. KEY_PASSWORD    : Key password for alias "upload"
 #
-# To generate a new upload keystore locally:
+# To generate a reusable upload keystore locally:
 #   keytool -genkeypair -v -keystore my-upload-key.jks -alias upload \
 #     -keyalg RSA -keysize 2048 -validity 10000
 #   base64 -w 0 my-upload-key.jks   # (macOS: base64 -i my-upload-key.jks | tr -d '\n')
@@ -14,6 +14,17 @@ name: Android Release Build
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to publish (e.g. v1.0)'
+        required: true
+        default: 'v1.0'
+        type: string
+      use_ephemeral_keystore:
+        description: 'Generate a temporary signing key if secrets are not set (testing only, not Play Store)'
+        required: false
+        default: false
+        type: boolean
   push:
     tags:
       - 'v*'
@@ -41,24 +52,63 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Decode release keystore
+      - name: Resolve release tag
+        id: release_meta
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.release_tag }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release keystore
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          USE_EPHEMERAL: ${{ inputs.use_ephemeral_keystore }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Missing required signing secrets. Add KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD in GitHub repo Settings -> Secrets and variables -> Actions."
+          KEYSTORE_FILE="${{ runner.temp }}/my-upload-key.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "keystore_path=${KEYSTORE_FILE}" >> "$GITHUB_OUTPUT"
+            echo "store_password=${STORE_PASSWORD}" >> "$GITHUB_OUTPUT"
+            echo "key_password=${KEY_PASSWORD}" >> "$GITHUB_OUTPUT"
+          elif [ "$USE_EPHEMERAL" = "true" ]; then
+            TEMP_PASS="$(openssl rand -hex 16)"
+            echo "::add-mask::${TEMP_PASS}"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_FILE" \
+              -alias upload \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -storepass "$TEMP_PASS" \
+              -keypass "$TEMP_PASS" \
+              -dname "CN=Savings App, O=Personal, C=US"
+            echo "keystore_path=${KEYSTORE_FILE}" >> "$GITHUB_OUTPUT"
+            echo "store_password=${TEMP_PASS}" >> "$GITHUB_OUTPUT"
+            echo "key_password=${TEMP_PASS}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Missing signing secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD). Add them in Settings -> Secrets and variables -> Actions, or enable 'use_ephemeral_keystore' for a test build."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/my-upload-key.jks"
 
       - name: Build signed Release APK and AAB
         env:
-          KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          STORE_PASSWORD: ${{ steps.signing.outputs.store_password }}
+          KEY_PASSWORD: ${{ steps.signing.outputs.key_password }}
         run: gradle :app:assembleRelease :app:bundleRelease --no-daemon
+
+      - name: Rename release outputs
+        run: |
+          TAG="${{ steps.release_meta.outputs.tag }}"
+          mkdir -p "${{ runner.temp }}/release-assets"
+          cp app/build/outputs/apk/release/app-release.apk "${{ runner.temp }}/release-assets/savings-${TAG}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "${{ runner.temp }}/release-assets/savings-${TAG}.aab"
 
       - name: Clean up keystore
         if: always()
@@ -67,22 +117,23 @@ jobs:
       - name: Upload Release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: savings-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: savings-${{ steps.release_meta.outputs.tag }}-apk
+          path: ${{ runner.temp }}/release-assets/savings-${{ steps.release_meta.outputs.tag }}.apk
           retention-days: 30
 
       - name: Upload Release AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: savings-release-aab
-          path: app/build/outputs/bundle/release/*.aab
+          name: savings-${{ steps.release_meta.outputs.tag }}-aab
+          path: ${{ runner.temp }}/release-assets/savings-${{ steps.release_meta.outputs.tag }}.aab
           retention-days: 30
 
-      - name: Publish GitHub Release on version tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          name: Savings ${{ steps.release_meta.outputs.tag }}
           generate_release_notes: true
           files: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
+            ${{ runner.temp }}/release-assets/savings-${{ steps.release_meta.outputs.tag }}.apk
+            ${{ runner.temp }}/release-assets/savings-${{ steps.release_meta.outputs.tag }}.aab
