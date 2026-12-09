@@ -1,0 +1,6 @@
+{
+  "name": "Savings",
+  "description": "Track your personal savings goals with clean pastel goal cards, rounded icons, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

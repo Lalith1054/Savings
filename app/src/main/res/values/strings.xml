@@ -1,0 +1,70 @@
+<resources>
+    <string name="app_name">Savings</string>
+    <string name="savings_header_title">Savings</string>
+    <string name="amount_left_format">%1$s left</string>
+    <string name="goal_reached_label">Goal reached</string>
+    <string name="over_goal_format">+%1$s extra</string>
+    <string name="total_saved_summary">Saved %1$s</string>
+    <string name="add_goal_cd">Add new savings goal</string>
+    <string name="currency_settings_cd">Choose currency symbol</string>
+    <string name="more_options_cd">More options</string>
+    <string name="display_format_menu_item">Display format</string>
+    <string name="switch_to_dark_mode">Dark mode</string>
+    <string name="switch_to_light_mode">Light mode</string>
+    <string name="back_cd">Navigate back</string>
+    <string name="edit_goal_cd">Edit savings goal</string>
+    <string name="delete_goal_cd">Delete savings goal</string>
+    <string name="delete_transaction_cd">Delete activity entry</string>
+
+    <string name="empty_state_title">Start your first goal</string>
+    <string name="empty_state_subtitle">Keep all your savings goals organized offline. Tap + or pick a quick template below.</string>
+    <string name="template_goa_trip">Goa trip</string>
+    <string name="template_anniversary">Anniversary</string>
+    <string name="template_birthday">Birthday</string>
+    <string name="template_emergency">Emergency fund</string>
+
+    <string name="new_goal_sheet_title">New savings goal</string>
+    <string name="edit_goal_sheet_title">Edit goal</string>
+    <string name="goal_name_label">Goal name</string>
+    <string name="goal_name_placeholder">e.g. Goa trip</string>
+    <string name="target_amount_label">Target amount</string>
+    <string name="initial_saved_label">Already saved (optional)</string>
+    <string name="choose_icon_label">Icon</string>
+    <string name="choose_color_label">Color</string>
+    <string name="save_goal_action">Save goal</string>
+    <string name="create_goal_action">Create goal</string>
+    <string name="cancel_action">Cancel</string>
+    <string name="delete_action">Delete</string>
+
+    <string name="error_goal_name_empty">Enter a name for this goal</string>
+    <string name="error_target_invalid">Enter a target amount greater than 0</string>
+    <string name="error_amount_invalid">Enter an amount greater than 0</string>
+
+    <string name="add_money_action">Add money</string>
+    <string name="withdraw_money_action">Withdraw</string>
+    <string name="saved_label">Saved</string>
+    <string name="target_label">Target</string>
+    <string name="remaining_label">Remaining</string>
+    <string name="activity_section_title">Activity</string>
+    <string name="no_activity_yet">No deposits or withdrawals yet</string>
+    <string name="initial_deposit_note">Starting balance</string>
+    <string name="default_deposit_note">Added to savings</string>
+    <string name="default_withdraw_note">Withdrawn</string>
+    <string name="transaction_amount_label">Amount</string>
+    <string name="transaction_note_label">Note (optional)</string>
+    <string name="transaction_note_placeholder">e.g. Monthly bonus</string>
+    <string name="confirm_deposit_action">Add %1$s</string>
+    <string name="confirm_withdraw_action">Withdraw %1$s</string>
+
+    <string name="delete_goal_dialog_title">Delete "%1$s"?</string>
+    <string name="delete_goal_dialog_body">This removes the goal and all of its offline activity history.</string>
+
+    <string name="currency_dialog_title">Display format</string>
+    <string name="currency_none_label">Plain numbers (7000)</string>
+    <string name="currency_inr_label">Indian Rupee (₹)</string>
+    <string name="currency_usd_label">US Dollar ($)</string>
+    <string name="currency_eur_label">Euro (€)</string>
+    <string name="currency_gbp_label">British Pound (£)</string>
+    <string name="currency_jpy_label">Japanese Yen (¥)</string>
+    <string name="select_goal_prompt">Select a savings goal to view details</string>
+</resources>
